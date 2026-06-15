@@ -1,15 +1,26 @@
 import { MongoClient } from "mongodb";
+import { MongoMemoryServer } from "mongodb-memory-server";
+import { execSync } from "child_process";
+import path from "path";
 
-const uri = process.env.MONGODB_URI;
-const client = new MongoClient(uri);
+const MONGOD_PATH = "/home/runner/.nix-profile/bin/mongod";
 
 const DB_NAME = "RestaurantDB";
 const COLLECTION_NAME = "Menu";
 
 async function run() {
+  console.log("Starting embedded MongoDB...");
+
+  const mongod = await MongoMemoryServer.create({
+    binary: { version: "7.0.14" },
+  });
+
+  const uri = mongod.getUri();
+  const client = new MongoClient(uri);
+
   try {
     await client.connect();
-    console.log("Connected to MongoDB Atlas\n");
+    console.log("Connected to MongoDB (embedded)\n");
 
     const db = client.db(DB_NAME);
     const menu = db.collection(COLLECTION_NAME);
@@ -79,10 +90,17 @@ async function run() {
     console.log("=== UPDATE: Raise Margherita Pizza price to $14.99 ===");
     const updateResult = await menu.updateOne(
       { name: "Margherita Pizza" },
-      { $set: { price: 14.99, description: "Classic tomato sauce, mozzarella, fresh basil — now with truffle oil" } }
+      {
+        $set: {
+          price: 14.99,
+          description:
+            "Classic tomato sauce, mozzarella, fresh basil — now with truffle oil",
+        },
+      }
     );
-    console.log(`Matched: ${updateResult.matchedCount}, Modified: ${updateResult.modifiedCount}`);
-
+    console.log(
+      `Matched: ${updateResult.matchedCount}, Modified: ${updateResult.modifiedCount}`
+    );
     const updated = await menu.findOne({ name: "Margherita Pizza" });
     console.log(
       `  Updated → ${updated.name}: $${updated.price.toFixed(2)} — ${updated.description}`
@@ -105,7 +123,10 @@ async function run() {
 
     // ─── FINAL STATE ──────────────────────────────────────────────────────────
     console.log("=== FINAL MENU ===");
-    const finalMenu = await menu.find({}).sort({ category: 1, price: 1 }).toArray();
+    const finalMenu = await menu
+      .find({})
+      .sort({ category: 1, price: 1 })
+      .toArray();
     finalMenu.forEach((item) => {
       console.log(
         `  [${item.category}] ${item.name} - $${item.price.toFixed(2)} | ${item.description}`
@@ -113,15 +134,14 @@ async function run() {
     });
     console.log();
 
-    // ─── CLEANUP ──────────────────────────────────────────────────────────────
-    console.log("=== CLEANUP: Dropping the Menu collection ===");
-    await menu.drop();
-    console.log("Collection dropped. Done!");
+    console.log("All CRUD operations completed successfully!");
   } catch (err) {
-    console.error("Error:", err);
+    console.error("Error:", err.message);
     process.exit(1);
   } finally {
     await client.close();
+    await mongod.stop();
+    console.log("MongoDB stopped. Goodbye!");
   }
 }
 

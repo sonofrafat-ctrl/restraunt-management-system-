@@ -8,6 +8,7 @@
     "start": "node index.js"
   },
   "dependencies": {
-    "mongodb": "^6.17.0"
+    "mongodb": "^6.17.0",
+    "mongodb-memory-server": "^9.5.0"
   }
 }
