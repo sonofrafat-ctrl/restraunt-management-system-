@@ -1,0 +1,13 @@
+{
+  "name": "restaurant-menu",
+  "version": "1.0.0",
+  "description": "Restaurant Menu Management System",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "mongodb": "^6.17.0"
+  }
+}
