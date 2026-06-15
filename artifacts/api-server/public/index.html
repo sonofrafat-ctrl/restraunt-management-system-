@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Restaurant Menu Manager</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #1a1a2e;
+      color: #eee;
+      min-height: 100vh;
+    }
+
+    header {
+      background: linear-gradient(135deg, #c0392b, #e74c3c);
+      padding: 24px 32px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    }
+    header h1 { font-size: 1.8rem; font-weight: 700; }
+    header span { font-size: 2rem; }
+
+    .container { max-width: 1100px; margin: 0 auto; padding: 32px 24px; }
+
+    .toolbar {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 28px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .toolbar input, .toolbar select {
+      background: #16213e;
+      border: 1px solid #344;
+      color: #eee;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      outline: none;
+    }
+    .toolbar input { flex: 1; min-width: 180px; }
+    .toolbar input:focus, .toolbar select:focus { border-color: #e74c3c; }
+
+    .btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.95rem;
+      font-weight: 600;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .btn:hover { opacity: 0.88; transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+    .btn-primary { background: #e74c3c; color: #fff; }
+    .btn-danger  { background: #c0392b; color: #fff; padding: 6px 12px; font-size: 0.85rem; }
+    .btn-edit    { background: #2980b9; color: #fff; padding: 6px 12px; font-size: 0.85rem; }
+
+    .status-bar {
+      background: #16213e;
+      border-radius: 8px;
+      padding: 10px 16px;
+      margin-bottom: 24px;
+      font-size: 0.9rem;
+      color: #aab;
+    }
+    .status-bar.error { color: #e74c3c; }
+    .status-bar.ok    { color: #2ecc71; }
+
+    .category-section { margin-bottom: 32px; }
+    .category-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #e74c3c;
+      margin-bottom: 12px;
+      padding-left: 4px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: #16213e;
+      border-radius: 12px;
+      padding: 20px;
+      border: 1px solid #223;
+      transition: transform 0.15s, box-shadow 0.15s;
+      position: relative;
+    }
+    .card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
+
+    .card-badge {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      background: #0f3460;
+      color: #a0c4ff;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 20px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+    .card-badge.unavailable { background: #3a1a1a; color: #e06060; }
+
+    .card h3 { font-size: 1.1rem; margin-bottom: 6px; padding-right: 80px; }
+    .card .price {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: #f39c12;
+      margin-bottom: 8px;
+    }
+    .card .desc {
+      font-size: 0.85rem;
+      color: #889;
+      margin-bottom: 16px;
+      line-height: 1.5;
+    }
+    .card-actions { display: flex; gap: 8px; }
+
+    /* Modal */
+    .modal-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.7);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: #16213e;
+      border-radius: 16px;
+      padding: 32px;
+      width: 100%;
+      max-width: 460px;
+      border: 1px solid #334;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    }
+    .modal h2 { margin-bottom: 24px; font-size: 1.3rem; }
+
+    .field { margin-bottom: 16px; }
+    .field label { display: block; font-size: 0.85rem; color: #aab; margin-bottom: 6px; }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      background: #0f3460;
+      border: 1px solid #344;
+      color: #eee;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      outline: none;
+      font-family: inherit;
+    }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: #e74c3c; }
+    .field textarea { resize: vertical; min-height: 80px; }
+
+    .modal-footer { display: flex; gap: 12px; justify-content: flex-end; margin-top: 24px; }
+    .btn-cancel { background: #223; color: #aab; padding: 10px 20px; }
+
+    .empty {
+      text-align: center;
+      padding: 60px 20px;
+      color: #556;
+    }
+    .empty .icon { font-size: 3rem; margin-bottom: 12px; }
+
+    .loading { text-align: center; padding: 60px; color: #556; font-size: 1.1rem; }
+  </style>
+</head>
+<body>
+
+<header>
+  <span>🍽️</span>
+  <h1>Restaurant Menu Manager</h1>
+</header>
+
+<div class="container">
+  <div class="toolbar">
+    <input type="text" id="search" placeholder="Search menu items…" oninput="renderMenu()" />
+    <select id="filterCategory" onchange="renderMenu()">
+      <option value="">All Categories</option>
+    </select>
+    <button class="btn btn-primary" onclick="openAddModal()">+ Add Item</button>
+  </div>
+
+  <div class="status-bar" id="statusBar">Loading menu…</div>
+  <div id="menuContainer" class="loading">Loading…</div>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h2 id="modalTitle">Add Menu Item</h2>
+    <div class="field">
+      <label>Name *</label>
+      <input type="text" id="fName" placeholder="e.g. Margherita Pizza" />
+    </div>
+    <div class="field">
+      <label>Category *</label>
+      <input type="text" id="fCategory" placeholder="e.g. Main, Starter, Dessert" />
+    </div>
+    <div class="field">
+      <label>Price ($) *</label>
+      <input type="number" id="fPrice" placeholder="0.00" min="0" step="0.01" />
+    </div>
+    <div class="field">
+      <label>Description</label>
+      <textarea id="fDesc" placeholder="Short description of the dish…"></textarea>
+    </div>
+    <div class="field">
+      <label>Available</label>
+      <select id="fAvail">
+        <option value="true">Yes</option>
+        <option value="false">No</option>
+      </select>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveItem()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const BASE = '/api';
+  let allItems = [];
+  let editingId = null;
+
+  async function fetchMenu() {
+    try {
+      const res = await fetch(`${BASE}/menu`);
+      if (!res.ok) throw new Error(`Server error ${res.status}`);
+      allItems = await res.json();
+      setStatus(`${allItems.length} item${allItems.length !== 1 ? 's' : ''} loaded`, 'ok');
+      populateCategoryFilter();
+      renderMenu();
+    } catch (err) {
+      setStatus('Could not connect to database: ' + err.message, 'error');
+      document.getElementById('menuContainer').innerHTML =
+        '<div class="empty"><div class="icon">⚠️</div>Failed to load menu items.</div>';
+    }
+  }
+
+  function setStatus(msg, type = '') {
+    const el = document.getElementById('statusBar');
+    el.textContent = msg;
+    el.className = 'status-bar ' + type;
+  }
+
+  function populateCategoryFilter() {
+    const cats = [...new Set(allItems.map(i => i.category))].sort();
+    const sel = document.getElementById('filterCategory');
+    const current = sel.value;
+    sel.innerHTML = '<option value="">All Categories</option>' +
+      cats.map(c => `<option value="${c}" ${c === current ? 'selected' : ''}>${c}</option>`).join('');
+  }
+
+  function renderMenu() {
+    const search = document.getElementById('search').value.toLowerCase();
+    const cat = document.getElementById('filterCategory').value;
+
+    const filtered = allItems.filter(item => {
+      const matchSearch = !search ||
+        item.name.toLowerCase().includes(search) ||
+        (item.description || '').toLowerCase().includes(search);
+      const matchCat = !cat || item.category === cat;
+      return matchSearch && matchCat;
+    });
+
+    if (filtered.length === 0) {
+      document.getElementById('menuContainer').innerHTML =
+        '<div class="empty"><div class="icon">🍽️</div>No items found.</div>';
+      return;
+    }
+
+    const byCategory = {};
+    filtered.forEach(item => {
+      if (!byCategory[item.category]) byCategory[item.category] = [];
+      byCategory[item.category].push(item);
+    });
+
+    const html = Object.keys(byCategory).sort().map(cat => `
+      <div class="category-section">
+        <div class="category-label">${cat}</div>
+        <div class="grid">
+          ${byCategory[cat].map(item => `
+            <div class="card">
+              <div class="card-badge ${item.available ? '' : 'unavailable'}">
+                ${item.available ? 'Available' : 'Unavailable'}
+              </div>
+              <h3>${escHtml(item.name)}</h3>
+              <div class="price">$${Number(item.price).toFixed(2)}</div>
+              <div class="desc">${escHtml(item.description || '')}</div>
+              <div class="card-actions">
+                <button class="btn btn-edit" onclick="openEditModal('${item._id}')">Edit</button>
+                <button class="btn btn-danger" onclick="deleteItem('${item._id}', '${escHtml(item.name)}')">Delete</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `).join('');
+
+    document.getElementById('menuContainer').innerHTML = html;
+  }
+
+  function escHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function openAddModal() {
+    editingId = null;
+    document.getElementById('modalTitle').textContent = 'Add Menu Item';
+    document.getElementById('fName').value = '';
+    document.getElementById('fCategory').value = '';
+    document.getElementById('fPrice').value = '';
+    document.getElementById('fDesc').value = '';
+    document.getElementById('fAvail').value = 'true';
+    document.getElementById('modalOverlay').classList.add('open');
+  }
+
+  function openEditModal(id) {
+    const item = allItems.find(i => i._id === id);
+    if (!item) return;
+    editingId = id;
+    document.getElementById('modalTitle').textContent = 'Edit Menu Item';
+    document.getElementById('fName').value = item.name;
+    document.getElementById('fCategory').value = item.category;
+    document.getElementById('fPrice').value = item.price;
+    document.getElementById('fDesc').value = item.description || '';
+    document.getElementById('fAvail').value = String(item.available);
+    document.getElementById('modalOverlay').classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('modalOverlay').classList.remove('open');
+  }
+
+  async function saveItem() {
+    const name     = document.getElementById('fName').value.trim();
+    const category = document.getElementById('fCategory').value.trim();
+    const price    = document.getElementById('fPrice').value;
+    const description = document.getElementById('fDesc').value.trim();
+    const available   = document.getElementById('fAvail').value === 'true';
+
+    if (!name || !category || !price) {
+      alert('Name, category, and price are required.');
+      return;
+    }
+
+    const body = { name, category, price: Number(price), description, available };
+
+    try {
+      const res = await fetch(
+        editingId ? `${BASE}/menu/${editingId}` : `${BASE}/menu`,
+        {
+          method: editingId ? 'PUT' : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        }
+      );
+      if (!res.ok) throw new Error(`Server error ${res.status}`);
+      closeModal();
+      await fetchMenu();
+    } catch (err) {
+      alert('Failed to save item: ' + err.message);
+    }
+  }
+
+  async function deleteItem(id, name) {
+    if (!confirm(`Delete "${name}"?`)) return;
+    try {
+      const res = await fetch(`${BASE}/menu/${id}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error(`Server error ${res.status}`);
+      await fetchMenu();
+    } catch (err) {
+      alert('Failed to delete item: ' + err.message);
+    }
+  }
+
+  document.getElementById('modalOverlay').addEventListener('click', e => {
+    if (e.target === e.currentTarget) closeModal();
+  });
+
+  fetchMenu();
+</script>
+</body>
+</html>
